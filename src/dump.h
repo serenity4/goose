@@ -400,7 +400,7 @@ inline void ConstQuery::Dump(string &s, int) const {
         s += "holds_linear<";
         types[0]->Dump(s);
     } else {
-        Append(s, "has_default<", name);
+        Append(s, query == Q_WITHIN ? "within<" : "has_default<", name);
     }
     s += ">";
 }

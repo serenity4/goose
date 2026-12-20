@@ -656,6 +656,7 @@ inline Val ConstAssert::Check(TypeCheck &tc, TypeExpr *) {
 
 inline Val ConstQuery::Check(TypeCheck &tc, TypeExpr *) {
     tc.Error(this, cat(query == Q_SAME ? "same" : query == Q_HOLDS_LINEAR ? "holds_linear"
+                                                        : query == Q_WITHIN ? "within"
                                                                        : "has_default",
                        " is only valid in a const if or const assert condition"));
 }

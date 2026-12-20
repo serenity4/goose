@@ -52,8 +52,8 @@ struct Parser {
     bool no_struct_lit = false;
 
     // Inside the condition of a `const if` or a `const assert`, where
-    // `has_default<`, `same<` and `holds_linear<` begin queries (const_for.md
-    // §11.1); elsewhere those names are identifiers.
+    // `has_default<`, `same<`, `holds_linear<` and `within<` begin queries
+    // (const_for.md §11.1); elsewhere those names are identifiers.
     bool constcond = false;
     struct CondScope {
         Parser &p;
@@ -2057,7 +2057,8 @@ struct Parser {
             case T_LBRACKET: return ParseArrayLit(line);
             case T_IDENT: case T_COLONCOLON: {
                 if (constcond && lex.tok == T_IDENT && lex.PeekTok() == T_LT &&
-                    (lex.attr == "has_default" || lex.attr == "same" || lex.attr == "holds_linear"))
+                    (lex.attr == "has_default" || lex.attr == "same" || lex.attr == "holds_linear" ||
+                     lex.attr == "within"))
                     return ParseConstQuery(line);
                 if (AtYield())
                     Error("a yield inside a larger expression is written in parentheses: "
@@ -2241,18 +2242,24 @@ struct Parser {
     }
 
     // A query of a `const if` condition (const_for.md §11.3): `has_default<A>`
-    // of an accessor binding, `same<T1, T2>` of two types, or `holds_linear<T>`
-    // of one. Not a call: the angle brackets hold what is known during
-    // specialization.
+    // of an accessor binding, `same<T1, T2>` of two types, `holds_linear<T>`
+    // of one, or `within<f>` of a function. Not a call: the angle brackets
+    // hold what is known during specialization.
     Node *ParseConstQuery(Line line) {
         auto kind = lex.attr == "same" ? Q_SAME
-                  : lex.attr == "holds_linear" ? Q_HOLDS_LINEAR : Q_HAS_DEFAULT;
+                  : lex.attr == "holds_linear" ? Q_HOLDS_LINEAR
+                  : lex.attr == "within" ? Q_WITHIN : Q_HAS_DEFAULT;
         lex.Next();
         auto q = New<ConstQuery>(line, kind, string_view {});
         Role(R_ANGLE_OPEN);
         Expect(T_LT, "const if query");
         if (kind == Q_HAS_DEFAULT) {
             q->name = ExpectIdent("has_default");
+        } else if (kind == Q_WITHIN) {
+            q->name = ParseQualifiedName("within");
+            q->ns = curns;
+            auto colon = q->name.rfind(':');
+            ast.withinnames.insert(colon == string_view::npos ? q->name : q->name.substr(colon + 1));
         } else if (kind == Q_HOLDS_LINEAR) {
             q->types.push_back(ParseType());
             if (lex.tok == T_COMMA) Error("holds_linear takes exactly one type");

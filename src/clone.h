@@ -357,6 +357,7 @@ inline Node *ConstFor::Clone1(Ast &ast) const {
 
 inline Node *ConstQuery::Clone1(Ast &ast) const {
     auto q = ast.New<ConstQuery>(line, query, name);
+    q->ns = ns;
     for (auto t : types) q->types.push_back(ast.CloneExpansionType(t));
     q->owner = owner;
     q->field = field;

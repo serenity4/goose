@@ -2666,9 +2666,11 @@ or a field read is an error, never a runtime branch. The queries, valid in
 such a condition only, are `has_default<A>`, `true` exactly when the
 field an accessor `A` from `fields<T>` stands for declares a written
 `= ...`; `same<T1, T2>`, `true` when two types are identical after
-substitution, qualifiers included; and `holds_linear<T>`, `true` when the type
-holds a linear value (§5.5). The names `has_default`, `same` and `holds_linear`
-are contextual there and identifiers elsewhere.
+substitution, qualifiers included; `holds_linear<T>`, `true` when the type
+holds a linear value (§5.5); and `within<f>`, `true` when a `return … from f`
+written there would find a call of `f` to leave (§7.9). The names
+`has_default`, `same`, `holds_linear` and `within` are contextual there and
+identifiers elsewhere.
 
 **Specialization-time assertion.** `const assert c, "message";` is a
 statement whose condition is one a `const if` takes. Where it is false in a
@@ -3538,6 +3540,10 @@ Semantics and implementation:
   returning function must lie within the dynamic extent of an `f` call. A
   `thread_fn` starts a call path of its own (§11.2): the calls around a spawn
   do not enclose the worker.
+* A function that is called both inside and outside such an extent can ask
+  which holds, with `const if within<f>` (§6.5). `f` resolves as it does after
+  `from`, and the answer is that of the call path being checked, so the two
+  kinds of path get a specialization each.
 * Each function on a path between `f` and the `return from` gains a hidden
   return discriminant: "result is for my caller" vs "propagate for target
   `f`" (an enum when multiple targets are possible). Callers check it and
@@ -5539,7 +5545,7 @@ source      := ("fields" | "variants" | "types") tyargs                // initia
              | "[" exprlist? "]"                                       // list in those lists
 constif     := "const" "if" expr blockexpr ("else" (constif | blockexpr))?  // §6.5; likewise
                                                  // expr: constants, has_default<A>, same<T, U>,
-                                                 // holds_linear<T>
+                                                 // holds_linear<T>, within<f>
 constassert := "const" "assert" expr "," STRING ";"   // §6.5; expr as a constif's
 
 expr        := control | binary

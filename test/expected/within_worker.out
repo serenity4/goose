@@ -1,0 +1,6 @@
+main in
+worker 1 out
+worker 1 in its own
+main out
+worker 2 out
+worker 2 in its own

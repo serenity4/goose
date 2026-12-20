@@ -64,6 +64,7 @@
 #pragma once
 
 #include "type_queries.h"
+#include <climits>
 
 namespace goose {
 
@@ -2527,6 +2528,8 @@ struct TypeCheck {
     Val CheckNamedCall(Call *c, Ident *id, TypeExpr *expected);
     vector<SFunction *> LookupLocalFns(string_view name, FnSpec *&env);
     size_t PathStart() const;
+    set<SFunction *> EnclosingForWithin();
+    void NoteAsksWithin();
     FnValBind LocalFnValue(const vector<SFunction *> &fns, FnSpec *env);
     Val CheckUfcsCall(Call *c, Dot *d, TypeExpr *expected);
     Val ResolveCall(Call *c, vector<SFunction *> &cands, FnSpec *env, string_view name, Val *preval,
