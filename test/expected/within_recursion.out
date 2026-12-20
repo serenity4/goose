@@ -1,0 +1,16 @@
+out 0
+out 1
+out 2
+in 0
+in 1
+out 0
+out 2
+in 1
+in 0
+in 1
+in 0
+in 0
+in 1
+out 2
+4
+end

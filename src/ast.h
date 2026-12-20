@@ -1512,12 +1512,14 @@ NODE_END
 
 // A compile-time query, valid in the condition of a `const if` or a
 // `const assert` only (const_for.md §11.3): `has_default<A>` of a fields<T>
-// accessor binding, `same<T1, T2>` of two types, or `holds_linear<T>` of one.
-enum QueryKind { Q_HAS_DEFAULT, Q_SAME, Q_HOLDS_LINEAR };
+// accessor binding, `same<T1, T2>` of two types, `holds_linear<T>` of one, or
+// `within<f>` of a function: whether `return from f` would find a call of f here.
+enum QueryKind { Q_HAS_DEFAULT, Q_SAME, Q_HOLDS_LINEAR, Q_WITHIN };
 
 NODE(ConstQuery)
     QueryKind query;
-    string_view name;               // has_default: the accessor binding, as written.
+    string_view name;               // has_default: the accessor binding, as written; within: f.
+    string_view ns;                 // within: the namespace f is looked up from.
     vector<TypeExpr *> types;       // same: the two types. holds_linear: the one.
     // Filled by cloning under an expansion, as a Dot's accessor is: the
     // field the binding stands for, in its owning struct or variant type.
@@ -2784,6 +2786,10 @@ struct FnSpec {
     vector<VarDef *> classroots;
     Line joinedat;                 // The call that joined it to its cycle.
     set<FnSpec *> needs;           // Concrete `return from` targets enclosing every call.
+    // The functions some `within<f>` may name that were on the call path this
+    // was checked on, and whether the check asked, here or in what it calls.
+    set<SFunction *> enclosing;
+    bool askswithin = false;
     bool hasdefer = false;         // The body, a function value's run in it included, has a `defer`.
     // The body, a function value's run in it or a callee included, may store
     // a linear value into storage (a replace, a trusted fn's assignment): what
@@ -3059,6 +3065,7 @@ struct Ast {
     vector<TypeExpr *> alltypes;
     vector<TypeDetail *> typedetails;
     vector<SFunction *> functions;
+    set<string_view> withinnames;   // Every f of a `within<f>`, unqualified.
     vector<SStruct *> structs;
     vector<SEnum *> enums;
     vector<SAlias *> aliases;

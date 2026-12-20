@@ -275,6 +275,22 @@ inline bool TypeCheck::ConstQueryValue(ConstQuery *q) {
         for (auto &f : fields) if (f.name == q->field) return f.defaultval != nullptr;
         Error(q, cat("internal: has_default of unknown field ", q->field));
     }
+    // Whether a `return from` of that name would find a call to leave here
+    // (§7.9). Every function on the path relied on the answer, so none of
+    // their specializations may serve a path that answers otherwise.
+    if (q->query == Q_WITHIN) {
+        FnSpec *env = nullptr;
+        auto targets = LookupLocalFns(q->name, env);
+        if (targets.empty()) targets = ast.LookupFunctions(q->name, q->ns);
+        if (targets.empty()) Error(q, cat("within<", q->name, ">: unknown function"));
+        NoteAsksWithin();
+        for (auto i = PathStart(); i < frames.size(); i++) {
+            auto &f = frames[i];
+            if (f.sf && !f.isfunval && find(targets.begin(), targets.end(), f.sf) != targets.end())
+                return true;
+        }
+        return false;
+    }
     auto what = q->query == Q_SAME ? "same" : "holds_linear";
     TypeExpr *ts[2];
     for (size_t i = 0; i < q->types.size(); i++) {

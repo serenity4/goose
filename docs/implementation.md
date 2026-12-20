@@ -521,12 +521,14 @@ function and no existing specialization matches. `GetOrCreateSpec`
 | `narrowedenv` | which optionals of the lexical environment were narrowed at the call (a nested function or block sees them narrowed) |
 | `envreads` | the state, when the body's check began, of each variable outside the body's activation that the body names, or that a callee checked or reused for the body named: whether it is assigned, for a `let` whether it may be assigned (§3.9), where it points (`ref`, `refrootknown`), and what it holds (`contents`). A nested function's free variables are hidden parameters (§7.5); a global initializer's locals count among them when a function declared there, or a function value written there, reads them. A later call that finds any of these variables in a different state gets a body of its own. Filled by `NoteEnvRead` (`LookupVar`) and `NoteCalleeEnvReads` (after each call), shared among a cycle's members (`ShareCycleEnvReads`), and compared by `EnvUnchanged`. A call that reuses the body leaves the same variables as the check left them (`envexits`, `ReplayEnvExits`). A body that stored a value rooted at one of its parameters' classes into such a variable, or bound such a value to it, serves only the call it was checked for (`FnSpec::storesout`, §3.5) |
 | `needs` | the concrete specializations of every `return ... from` target enclosing the call must be the same on this path |
+| `enclosing` | the functions on the call path that a `within<f>` somewhere in the program may name, by unqualified name (`Ast::withinnames`, `EnclosingForWithin`). It counts only where the body asked, itself or in a callee (`askswithin`, `NoteAsksWithin`), or may still ask because it or its cycle is being checked; empty in a program without a `within` |
 
 `RootArg::exact` and `RootArg::concrete` are excluded from the key: they are
 ANDed over every call site that reaches the specialization, and only codegen
 (section 6.10) and the growth checks (§3.10) read them. A back edge into a
 specialization still being checked (`inprogress`) reuses it regardless of
-its roots (§3.11).
+its roots (§3.11), but not of `enclosing`: a function that recurses through a
+call it may ask about is specialized for the levels within it.
 
 `CheckSpecBody` checks one body. It first pushes a `Frame` containing the
 function, specialization, lexical specialization, frame index for free-variable
