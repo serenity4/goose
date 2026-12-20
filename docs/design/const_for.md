@@ -773,6 +773,27 @@ struct with a linear field, an array of either. It is what a library needs to
 keep an operation that copies an element, or reuses its storage, away from
 elements that hold linear values, and was added for the pools' plain operations.
 
+**`within<f>`** takes the name of a function, resolved where it is written as
+`return ... from f` resolves it: a nested function in scope, or else an overload
+set. It is `true` when an enclosing call of one of those functions is on the
+call path being checked, which is exactly when that `return` would be valid
+(specification section 7.9). It is the one query about the call path rather than
+about a type or a declaration, so it splits specializations: a function that
+asks, itself or in what it calls, has one for the paths where the answer is yes
+and one for those where it is no. Functions that never ask are shared as
+before. It was added for error handling that leaves for the nearest handler
+where there is one and does something else where there is none, which the static
+check of `return ... from` otherwise leaves no way to write:
+
+```goose
+fn bail(msg: const u8[:]) {
+    const if within<frame> { return from frame; } else { abort(msg); }
+}
+```
+
+A function that nothing calls is checked as if no call enclosed it, and so is
+a `thread_fn`, wherever its spawn stands.
+
 Queries are boolean constants, so they compose with the connectives and may
 even be compared with `==`, though there is no reason to.
 

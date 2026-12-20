@@ -2036,6 +2036,7 @@ inline FnSpec *TypeCheck::GetOrCreateSpec(MatchInfo &mi, vector<Val> &argvals, N
                                 (!owner || (!external && r->ownerspec && within(r->ownerspec, owner)));
         }
     }
+    auto enclosing = EnclosingForWithin();
     for (auto spec : SpecsOf(sf)) {
         // A reuse would merge an exemplar's call into what the real calls
         // agreed on (CheckExemplars).
@@ -2104,6 +2105,11 @@ inline FnSpec *TypeCheck::GetOrCreateSpec(MatchInfo &mi, vector<Val> &argvals, N
             }
         }
         if (!needsok && !spec->inprogress) continue;
+        // Nor may it have asked `within` on a path that answers otherwise.
+        // One still being checked may yet ask.
+        auto asking = spec->askswithin || spec->inprogress || spec->stale ||
+                      CycleHead(spec)->inprogress;
+        if (asking && spec->enclosing != enclosing) continue;
         // The call would reuse a specialization whose check the error of
         // another root cut short (FnSpec::failed): what that error reported
         // stands for this call too, and this root ends here, silently.
@@ -2148,6 +2154,7 @@ inline FnSpec *TypeCheck::GetOrCreateSpec(MatchInfo &mi, vector<Val> &argvals, N
         for (auto &f : frames) path.push_back({ f.isfunval ? nullptr : f.sf, f.spec });
         spec->neededges.push_back({ callnode, std::move(path) });
         ValidateNeeds(spec, callnode);
+        if (asking) NoteAsksWithin();
         NoteLitArgs(spec, argvals, callnode);
         // A member of a cycle whose next round has yet to check it again.
         if (spec->stale) {
@@ -2182,6 +2189,7 @@ inline FnSpec *TypeCheck::GetOrCreateSpec(MatchInfo &mi, vector<Val> &argvals, N
     spec->litparams = mi.litparams;
     spec->fnvals = mi.fnvals;
     spec->bindings = mi.bindings;
+    spec->enclosing = enclosing;
     // An error in what the call's literal arguments rely on is the call
     // site's: it leaves no specialization behind for a later call to reuse.
     NoteLitArgs(spec, argvals, callnode);
@@ -3046,6 +3054,21 @@ void TypeCheck::NeedOnPath(FnSpec *spec, FnSpec::Need need, Node *at, int n, F s
     if (step(found).second != t)
         Error(at, "recursive call changes the enclosing specialization of a long-distance return");
     for (auto i = found + 1; i < n; i++) AddNeed(step(i).second, need);
+}
+
+// The functions on the current call path that a `within<f>` somewhere in the
+// program may name.
+inline set<SFunction *> TypeCheck::EnclosingForWithin() {
+    set<SFunction *> out;
+    if (ast.withinnames.empty()) return out;
+    for (auto &f : frames)
+        if (f.sf && !f.isfunval && ast.withinnames.count(f.sf->name)) out.insert(f.sf);
+    return out;
+}
+
+inline void TypeCheck::NoteAsksWithin() {
+    if (ast.withinnames.empty()) return;
+    for (auto &f : frames) if (f.spec) f.spec->askswithin = true;
 }
 
 // `return from` targets recorded by a callee must be live on every

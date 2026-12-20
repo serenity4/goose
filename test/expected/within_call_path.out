@@ -1,0 +1,23 @@
+out
+in
+in
+in
+out
+no frame 1
+cleanup 1
+cleanup 2
+cleanup 3
+outer goes on
+no frame 4
+cleanup 4
+traced
+-1
+7
+lib out
+lib in
+out
+qualified
+local out
+in itself
+local in
+true false
