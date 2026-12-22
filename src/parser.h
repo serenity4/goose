@@ -325,7 +325,7 @@ struct Parser {
 
     // `par` before `for` or `simd for` (§11.3), a statement start.
     bool AtPar() {
-        return lex.tok == T_IDENT && lex.attr == "par" &&
+        return lex.tok == T_IDENT && (lex.attr == "par" || lex.attr == "parallel") &&
                (lex.PeekTok() == T_FOR || lex.PeekTok() == T_SIMD);
     }
 
@@ -354,7 +354,7 @@ struct Parser {
             copy.tok == T_SIMD || copy.tok == T_EXTERN || copy.tok == T_EXPORT)
             return true;
         return copy.tok == T_IDENT && (copy.attr == "inline" || copy.attr == "checkfree" ||
-                                       copy.attr == "trusted" || copy.attr == "coro");
+                                       copy.attr == "trusted" || copy.attr == "coro" || copy.attr == "coroutine");
     }
 
     // `deprecated` likewise, first among a declaration's modifiers, with an
@@ -375,7 +375,7 @@ struct Parser {
 
     // `coro` likewise, before `fn` (docs/design/coroutines.md 4.1).
     bool AtCoro() {
-        return lex.tok == T_IDENT && lex.attr == "coro" && lex.PeekTok() == T_FN;
+        return lex.tok == T_IDENT && (lex.attr == "coro" || lex.attr == "coroutine") && lex.PeekTok() == T_FN;
     }
 
     bool AtFnModifier() {
@@ -1641,7 +1641,7 @@ struct Parser {
         // `par for`, `simd for`, `par simd for` (§11.3); `par` is a name
         // anywhere else.
         auto par = 0;
-        if (lex.tok == T_IDENT && lex.attr == "par" &&
+        if (lex.tok == T_IDENT && (lex.attr == "par" || lex.attr == "parallel") &&
             (lex.PeekTok() == T_FOR || lex.PeekTok() == T_SIMD)) {
             lex.Next();
             par |= PF_PAR;
