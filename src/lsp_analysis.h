@@ -132,6 +132,7 @@ struct Analysis {
     // place is synthesized, such as a block's implicit `it`.
     unordered_map<const VarDef *, const VarDecl *> vardecls;
     unordered_map<const VarDef *, Place> defplaces;
+    unordered_map<int, Place> expansionplaces;  // A const for binding (by id) -> its name in the header.
     unordered_map<const VarDef *, ConstExtra> constextra;
     // The source Idents where only a constant can stand, whose value the
     // check reads off the global of the name without resolving the node.
@@ -469,6 +470,19 @@ struct Analysis {
                 else if (auto cf = Is<ConstFor>(n)) {
                     lists.push_back(&cf->arms);
                     for (auto c : cf->constants) constant(c);
+                    for (size_t i = 0; i < cf->names.size() && i < cf->bindings.size(); i++) {
+                        auto o = decl(Occurrence::GENERIC);  // With no `generic`: a const for binding.
+                        o.node = n;
+                        view(o, fileidx, cf->names[i]);
+                        expansionplaces[cf->bindings[i]] = PlaceOfView(fileidx, cf->names[i]);
+                    }
+                    for (size_t i = 0; i < cf->inits.size(); i++) {  // A constructor fragment's `A: ...` labels.
+                        if (!cf->inits[i].expansionbinding) continue;
+                        auto o = decl(Occurrence::INIT);
+                        o.node = n;
+                        o.index = (int)i;
+                        view(o, fileidx, cf->inits[i].name);
+                    }
                 } else for (auto &br : Is<ConstIf>(n)->branches) {
                     lists.push_back(&br.arms);
                     constant(br.cond);
