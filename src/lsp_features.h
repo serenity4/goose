@@ -1013,6 +1013,7 @@ inline HoverText HoverOf(const Located &loc, const Occurrence &occ) {
             break;
         }
         case Occurrence::GENERIC:
+            if (!occ.generic) { h.header = cat("const for binding ", occ.name); break; }
             h.header = cat(occ.generic->integer ? "integer generic parameter i64 " : "type parameter ", occ.generic->name);
             if (occ.generic->bound) Append(h.header, ": ", TypeText(occ.generic->bound));
             break;
@@ -1116,9 +1117,22 @@ inline bool Hover(Workspace &ws, const Json &params, JsonOut &j) {
 
 // --- go to definition ------------------------------------------------------------
 
+// The const for binding an occurrence names (expansion_bind.h), or 0.
+inline int ExpansionBindingOf(const Occurrence &occ) {
+    if (occ.kind == Occurrence::IDENT) return Is<Ident>(occ.node)->expansionbinding;
+    if (occ.kind == Occurrence::DOT) return Is<Dot>(occ.node)->expansionbinding;
+    if (auto cf = occ.kind == Occurrence::INIT ? Is<ConstFor>(occ.node) : nullptr) return cf->inits[(size_t)occ.index].expansionbinding;
+    if (occ.kind == Occurrence::TYPE && occ.type->kind == TY_GENERIC) return occ.type->named->expansionbinding;
+    return 0;
+}
+
 inline Place DefinitionOf(const Located &loc, const Occurrence &occ) {
     auto &an = *loc.an;
     auto &ast = *an.ast;
+    if (auto b = ExpansionBindingOf(occ)) {
+        auto it = an.expansionplaces.find(b);
+        return it == an.expansionplaces.end() ? Place {} : it->second;
+    }
     switch (occ.kind) {
         case Occurrence::FN:      return PlaceOfFn(an, occ.sf);
         case Occurrence::STRUCT:  return PlaceOfName(an, occ.st->line.fileidx, occ.st->name, occ.st->line);
@@ -1127,7 +1141,9 @@ inline Place DefinitionOf(const Located &loc, const Occurrence &occ) {
         case Occurrence::FIELD:   return PlaceOfLine(an, occ.field->line, occ.field->name.size());
         case Occurrence::VARIANT: return PlaceOfLine(an, occ.variant->line, occ.variant->name.size());
         case Occurrence::PARAM:   return PlaceOfLine(an, occ.param->line, occ.param->name.size());
-        case Occurrence::GENERIC: return PlaceOfLine(an, occ.generic->line, occ.generic->name.size());
+        case Occurrence::GENERIC:
+            if (!occ.generic) return Place { loc.fi->fileidx, occ.start, occ.len };
+            return PlaceOfLine(an, occ.generic->line, occ.generic->name.size());
         case Occurrence::GLOBAL: case Occurrence::LOCAL: case Occurrence::BINDER:
             return Place { loc.fi->fileidx, occ.start, occ.len };
         case Occurrence::INIT:
@@ -1148,6 +1164,9 @@ inline Place DefinitionOf(const Located &loc, const Occurrence &occ) {
                 }
                 return ci->vdef ? PlaceOfVarDef(an, ci->vdef) : PlaceOfFn(an, ci->fnref);
             }
+            // A static function value (§7.6), or an integer generic in a type's size.
+            if (auto g = GenericAt(an, loc.fi->fileidx, occ.start, id->name))
+                return PlaceOfLine(an, g->line, g->name.size());
             if (auto g = ConstantNamed(an, id)) return PlaceOfVarDef(an, g);
             if (occ.callee)
                 if (auto call = ResolvedCall(loc, occ)) {
@@ -1375,8 +1394,8 @@ enum SemanticType {
     ST_NAMESPACE, ST_TYPE, ST_STRUCT, ST_ENUM, ST_ENUMMEMBER, ST_TYPEPARAMETER, ST_PARAMETER,
     ST_VARIABLE, ST_PROPERTY, ST_FUNCTION, ST_METHOD
 };
-inline const char *const SEMANTIC_MODIFIERS[] = { "declaration", "readonly", "defaultLibrary" };
-enum SemanticModifier { SM_DECLARATION = 1, SM_READONLY = 2, SM_DEFAULTLIBRARY = 4 };
+inline const char *const SEMANTIC_MODIFIERS[] = { "declaration", "readonly", "defaultLibrary", "global" };
+enum SemanticModifier { SM_DECLARATION = 1, SM_READONLY = 2, SM_DEFAULTLIBRARY = 4, SM_GLOBAL = 8 };
 
 // The token an occurrence is, or -1 for none.
 inline int SemanticTokenOf(const Located &loc, const Occurrence &occ, int &modifiers) {
@@ -1384,6 +1403,7 @@ inline int SemanticTokenOf(const Located &loc, const Occurrence &occ, int &modif
     auto &ast = *an.ast;
     modifiers = 0;
     auto readonly = [&](bool isvar) { return isvar ? 0 : SM_READONLY; };
+    if (ExpansionBindingOf(occ)) return ST_TYPEPARAMETER;
     switch (occ.kind) {
         case Occurrence::FN:      modifiers = SM_DECLARATION; return ST_FUNCTION;
         case Occurrence::STRUCT:  modifiers = SM_DECLARATION; return ST_STRUCT;
@@ -1391,12 +1411,13 @@ inline int SemanticTokenOf(const Located &loc, const Occurrence &occ, int &modif
         case Occurrence::ALIAS:   modifiers = SM_DECLARATION; return ST_TYPE;
         case Occurrence::VARIANT: modifiers = SM_DECLARATION; return ST_ENUMMEMBER;
         case Occurrence::GENERIC:
+            if (!occ.generic) { modifiers = SM_DECLARATION; return ST_TYPEPARAMETER; }
             modifiers = SM_DECLARATION | (occ.generic->integer ? SM_READONLY : 0);
-            return occ.generic->integer ? ST_PARAMETER : ST_TYPEPARAMETER;
+            return ST_TYPEPARAMETER;
         case Occurrence::FIELD:   modifiers = SM_DECLARATION | readonly(occ.isvar); return ST_PROPERTY;
         case Occurrence::PARAM:   modifiers = SM_DECLARATION | readonly(occ.isvar); return ST_PARAMETER;
         case Occurrence::GLOBAL: case Occurrence::LOCAL: case Occurrence::BINDER:
-            modifiers = SM_DECLARATION | readonly(occ.isvar);
+            modifiers = SM_DECLARATION | readonly(occ.isvar) | (occ.kind == Occurrence::GLOBAL ? SM_GLOBAL : 0);
             return ST_VARIABLE;
         case Occurrence::TYPE:
             if (occ.type->aliasuse) return ST_TYPE;
@@ -1410,19 +1431,25 @@ inline int SemanticTokenOf(const Located &loc, const Occurrence &occ, int &modif
         case Occurrence::INIT: return ST_PROPERTY;
         case Occurrence::STORAGE:
             if (occ.index) return ST_PROPERTY;
-            if (auto g = StorageNamed(occ)) modifiers = readonly(g->isvar);
+            if (auto g = StorageNamed(occ)) modifiers = readonly(g->isvar) | (g->isglobal ? SM_GLOBAL : 0);
             return ST_VARIABLE;
         case Occurrence::IDENT: {
             auto id = Is<Ident>(occ.node);
             if (PatternVariantOf(an, occ)) return ST_ENUMMEMBER;
             if (auto ci = ResolvedIdent(an, occ)) {
-                if (ci->genericint) { modifiers = SM_READONLY; return ST_PARAMETER; }
+                if (ci->genericint) { modifiers = SM_READONLY; return ST_TYPEPARAMETER; }
                 if (ci->fnref) return ST_FUNCTION;
-                modifiers = readonly(ci->vdef->isvar);
+                modifiers = readonly(ci->vdef->isvar) | (ci->vdef->isglobal ? SM_GLOBAL : 0);
                 return ci->vdef->isparam ? ST_PARAMETER : ST_VARIABLE;
             }
+            // A static function value (§7.6): `F` names the `<F>` in scope, hiding a global or fn;
+            // or an integer generic in a type's size, which is no checked node.
+            if (auto g = GenericAt(an, loc.fi->fileidx, occ.start, id->name)) {
+                modifiers = g->integer ? SM_READONLY : 0;
+                return ST_TYPEPARAMETER;
+            }
             if (auto g = ConstantNamed(an, id)) {
-                modifiers = readonly(g->isvar);
+                modifiers = readonly(g->isvar) | SM_GLOBAL;
                 return ST_VARIABLE;
             }
             if (occ.callee) {

@@ -514,7 +514,7 @@ def check_lsp_protocol(exe, base):
                 got = client.request("textDocument/semanticTokens/full", doc)
                 legend = ["namespace", "type", "struct", "enum", "enumMember", "typeParameter",
                           "parameter", "variable", "property", "function", "method"]
-                mod_legend = ["declaration", "readonly", "defaultLibrary"]
+                mod_legend = ["declaration", "readonly", "defaultLibrary", "global"]
                 data = got["data"]
                 tokens = {}
                 line = char = 0
@@ -522,7 +522,7 @@ def check_lsp_protocol(exe, base):
                     dline, dchar, length, ttype, mods = data[i:i + 5]
                     line += dline
                     char = char + dchar if dline == 0 else dchar
-                    tokens[(line, char)] = (legend[ttype], [mod_legend[b] for b in range(3) if mods & (1 << b)])
+                    tokens[(line, char)] = (legend[ttype], [mod_legend[b] for b in range(len(mod_legend)) if mods & (1 << b)])
                 p = position(pos)
                 tok = tokens.get((p["line"], p["character"]))
                 if not tok:

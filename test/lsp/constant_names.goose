@@ -56,20 +56,20 @@ fn main() {
 // lsp: rename 15:64 runs -> 3
 // lsp: rename 15:88 earth -> 3
 // lsp: rename 15:94 cells -> 3
-// lsp: rename 34:43 Renamed -> error
+// lsp: rename 34:43 Renamed -> 3
 // lsp: definition 25:36 -> 7:5
 // lsp: definition 29:29 -> 8:7
 // lsp: definition 42:59 -> 9:7
 // lsp: definition 15:94 -> 10:21
 // lsp: definition 26:38 -> 16:14
-// lsp: definition 34:43 -> none
+// lsp: definition 34:43 -> 34:16
 // lsp: hover 15:42 "let Size: i64 = 4"
 // lsp: hover 15:64 "var pool: i64[>..]"
 // lsp: hover 15:94 "items: i64[>..]"
 // lsp: hover 41:25 "builtin .len: i64"
 // lsp: typedef 15:88 -> 10:13
-// lsp: token 15:42 variable+readonly
-// lsp: token 15:64 variable+none
+// lsp: token 15:42 variable+readonly+global
+// lsp: token 15:64 variable+global
 // lsp: token 15:94 property
 // lsp: highlight 8:7 4
 // lsp: selection 15:42 -> 15:42-15:50
