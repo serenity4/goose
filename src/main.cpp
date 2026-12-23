@@ -975,8 +975,8 @@ Options:
                         never fetched again).
 )";
     if (topic == "format") return
-R"(usage: goose format [--check] file.goose|dir...
-       goose format [-]
+R"(usage: goose format [--check] [--indent=N] file.goose|dir...
+       goose format [--indent=N] [-]
 
 Rewrites each file in the standard layout, in place: indentation, the
 spaces between tokens, blank lines and trailing commas, with the types
@@ -988,6 +988,7 @@ does not parse is left as it is, with its errors.
 
 Options:
   --check               Write nothing: list the files that are not formatted.
+  --indent=N            Indent N spaces per level instead of 4.
 
 Exit status:
   0                     Every file is formatted (or now is).

@@ -26,6 +26,9 @@ struct FormatResult {
 
 namespace format {
 
+// Spaces per indentation level (`goose format --indent=N`).
+inline int indentwidth = 4;
+
 // The column the text [b, e) ends at, starting at `col`: tabs stop every four
 // columns and a UTF-8 character is one column.
 inline int Width(const char *b, const char *e, int col = 0) {
@@ -420,7 +423,7 @@ inline vector<OutLine> Lines(const vector<Item> &items, const unordered_map<int,
         // A line that keeps its offset from the bracket it is aligned in
         // does so while it stays to the right of that line's indentation;
         // else it is indented a level past it.
-        auto keep = [](int col, int base) { return col > base ? col : base + 4; };
+        auto keep = [](int col, int base) { return col > base ? col : base + indentwidth; };
         if (closerfirst) {
             indent = oldindent;
             for (auto s = stack.rbegin(); s != stack.rend(); s++)
@@ -437,7 +440,7 @@ inline vector<OutLine> Lines(const vector<Item> &items, const unordered_map<int,
                 // `a &&` over `b` stays as it is, as does `b` indented past it.
                 indent = max(oldindent + c.anew - c.aold, c.anew);
             } else if (!stack.empty()) {
-                indent = c.hanging ? c.lineindent + 4
+                indent = c.hanging ? c.lineindent + indentwidth
                                    : keep(oldindent + c.newcol - c.oldcol, c.lineindent);
             }
             if (!cont && hascode) {
@@ -1013,8 +1016,9 @@ inline int RunFormat(const vector<string> &args) {
         if (a == "--check") check = true;
         else if (a == "--verify") verify = true;
         else if (a == "-") usestdin = true;
+        else if (a.rfind("--indent=", 0) == 0 && atoi(a.c_str() + 9) > 0) format::indentwidth = atoi(a.c_str() + 9);
         else if (a.size() > 1 && a[0] == '-') {
-            fprintf(stderr, "goose format takes --check, files and directories, or - for standard "
+            fprintf(stderr, "goose format takes --check, --indent=N, files and directories, or - for standard "
                             "input, not %s\n", a.c_str());
             return 2;
         } else {
