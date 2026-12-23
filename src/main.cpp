@@ -20,6 +20,7 @@
 #include "typecheck_flow.h"
 #include "typecheck_linear.h"
 #include "typecheck_coro.h"
+#include "printf.h"
 #include "typecheck_calls.h"
 #include "typecheck_builtins.h"
 #include "typecheck_nodes.h"
