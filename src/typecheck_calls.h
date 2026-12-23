@@ -139,6 +139,7 @@ inline Val TypeCheck::CheckNamedCall(Call *c, Ident *id, TypeExpr *expected) {
     if (!bd) {
         if (LookupVar(id->name, id->ns))
             Error(c, cat(id->name, " is a variable, not a function"));
+        if (ExpandTemplate(*this, c)) return CheckCall(c, expected);
         Error(c, cat("unknown function: ", id->name));
     }
     if (bd->flags & BF_PROPERTY)
@@ -285,6 +286,7 @@ inline Val TypeCheck::CheckUfcsCall(Call *c, Dot *d, TypeExpr *expected) {
     }
     if (bd) Error(c, cat(".", d->name, " is a property, not a call"));
     if (LacksByError(rt)) throw Abandoned {};
+    if (ExpandTemplate(*this, c)) { RewindFlow(entry); return CheckCall(c, expected); }
     Error(c, cat("unknown function or member: ", d->name));
 }
 
