@@ -1556,15 +1556,16 @@ NODE_END
 
 // A compile-time query, valid in the condition of a `const if` or a
 // `const assert` only (const_for.md §11.3): `has_default<A>` of a fields<T>
-// accessor binding, `same<T1, T2>` of two types, `holds_linear<T>` of one, or
-// `within<f>` of a function: whether `return from f` would find a call of f here.
-enum QueryKind { Q_HAS_DEFAULT, Q_SAME, Q_HOLDS_LINEAR, Q_WITHIN };
+// accessor binding, `same<T1, T2>` of two types, `holds_linear<T>` or
+// `is_enum<T>` of one, or `within<f>` of a function: whether `return from f`
+// would find a call of f here.
+enum QueryKind { Q_HAS_DEFAULT, Q_SAME, Q_HOLDS_LINEAR, Q_IS_ENUM, Q_WITHIN };
 
 NODE(ConstQuery)
     QueryKind query;
     string_view name;               // has_default: the accessor binding, as written; within: f.
     string_view ns;                 // within: the namespace f is looked up from.
-    vector<TypeExpr *> types;       // same: the two types. holds_linear: the one.
+    vector<TypeExpr *> types;       // same: the two types. holds_linear, is_enum: the one.
     // Filled by cloning under an expansion, as a Dot's accessor is: the
     // field the binding stands for, in its owning struct or variant type.
     TypeExpr *owner = nullptr;

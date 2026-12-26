@@ -773,6 +773,13 @@ struct with a linear field, an array of either. It is what a library needs to
 keep an operation that copies an element, or reuses its storage, away from
 elements that hold linear values, and was added for the pools' plain operations.
 
+**`is_enum<T>`** takes one type, resolved as `same`'s are and required to be
+concrete. It is `true` exactly when `variants<T>` may be expanded: for an enum,
+in either mode, and not for one of its variants, which `fields<V>` takes. A
+walk over a type needs it to choose between the two, since expanding the wrong
+one is an error; without it, every enum has to be declared as such to the walk
+by an overload of its own.
+
 **`within<f>`** takes the name of a function, resolved where it is written as
 `return ... from f` resolves it: a nested function in scope, or else an overload
 set. It is `true` when an enclosing call of one of those functions is on the
@@ -980,7 +987,9 @@ Regression fixtures follow section 9's layout as `test/typing/const_if_*.goose`,
 * **Type kind predicates.** `is_struct<T>`, `is_adt<T>`, `is_array<T>`,
   `is_integer<T>` and the like. Overloading already dispatches on kind at
   runtime. A kind predicate could select which fields to recurse into
-  with `fields<U>`. A concrete need should fix the set.
+  with `fields<U>`. A concrete need should fix the set. The first was
+  `is_enum<T>` (section 11.3): scalars and arrays are told apart by `same` and
+  by overloads, while nothing else tells an enum from a struct.
 * **A value form.** `let x = const if C { a } else { b };` is cheap, since
   the chosen block is already an expression and no branch joining is needed,
   but it needs an expression-position parse, the tail rule above and a

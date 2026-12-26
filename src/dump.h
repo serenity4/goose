@@ -411,8 +411,8 @@ inline void ConstQuery::Dump(string &s, int) const {
         types[0]->Dump(s);
         s += ", ";
         types[1]->Dump(s);
-    } else if (query == Q_HOLDS_LINEAR) {
-        s += "holds_linear<";
+    } else if (query == Q_HOLDS_LINEAR || query == Q_IS_ENUM) {
+        s += query == Q_IS_ENUM ? "is_enum<" : "holds_linear<";
         types[0]->Dump(s);
     } else {
         Append(s, query == Q_WITHIN ? "within<" : "has_default<", name);

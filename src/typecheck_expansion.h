@@ -289,7 +289,7 @@ inline bool TypeCheck::ConstQueryValue(ConstQuery *q) {
                 return true;
         return false;
     }
-    auto what = q->query == Q_SAME ? "same" : "holds_linear";
+    auto what = q->query == Q_SAME ? "same" : q->query == Q_IS_ENUM ? "is_enum" : "holds_linear";
     TypeExpr *ts[2];
     for (size_t i = 0; i < q->types.size(); i++) {
         auto raw = q->types[i];
@@ -304,6 +304,8 @@ inline bool TypeCheck::ConstQueryValue(ConstQuery *q) {
     // does (docs/design/ownership.md 4.1): what a copy of it, or storage
     // reused under it, would lose track of.
     if (q->query == Q_HOLDS_LINEAR) return ts[0]->kind != TY_FN && HoldsLinear(ts[0]);
+    // Whether a `const for` may expand over variants<T>, in either mode.
+    if (q->query == Q_IS_ENUM) return ast.PlainOf(ts[0])->kind == TY_ENUM;
     return TypeEq(ts[0], ts[1]);
 }
 

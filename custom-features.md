@@ -47,6 +47,15 @@ This feature addition is not expected to be really useful other than in structur
 
 Proposed in an issue at https://github.com/aardappel/goose/issues/631.
 
+## `is_enum` built-in reflection (aa839514)
+
+`const if is_enum<T>` tells at compile-time whether `T` is an enum, i.e. whether `const for` can expand `variants<T>`.
+Both `Shape` and `Shape..` are, but not a variant such as `Shape.Circle`, which has fields instead.
+
+Generic code that walks through any type needs it to choose between `fields<T>` and `variants<T>`, since expanding the
+wrong one is an error. Without it, each enum had to be declared as one next to its type. Used by the serializer under
+`~/programming/goose/serializer`, which doesn't compile with the stock compiler for this reason.
+
 ## Fix for `return from` that could cross thread boundaries (b1c535a2)
 
 A boring fix, submitted in https://github.com/aardappel/goose/pull/630.

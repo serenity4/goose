@@ -76,7 +76,7 @@ only in one position and names everywhere else: `from` after a `return`
 value, `upto` after an unsigned type in a type, `requires` after a
 function's results, `inline` and `checkfree` before `fn`, `deprecated` before the other function qualifiers, `fields`,
 `variants` and `types` in a `const for` header, `has_default`, `same`,
-`holds_linear` and `within` in a `const if` or `const assert` condition, and
+`holds_linear`, `is_enum` and `within` in a `const if` or `const assert` condition, and
 `assert` after `const`. `in` is a keyword throughout.
 
 **Integer literals** are decimal (`42`) or hexadecimal (`0xFF`). The whole
@@ -3527,8 +3527,9 @@ identical after substitution, `const` qualification included, so
 `same<V, Shape.Dot>` picks a variant and `same<T, i64>` a generic
 instantiation. `holds_linear<T>` is `true` when a value of the type carries an
 obligation or has a part that does ([section 14](#linear-handles)): a
-`linear` type, a struct with a linear field, an array of either. `within<f>` is
-`true` when a call of the function `f` encloses this one, so that
+`linear` type, a struct with a linear field, an array of either. `is_enum<T>` is
+`true` when `variants<T>` can be expanded: for an enum, but not for one of its
+variants. `within<f>` is `true` when a call of the function `f` encloses this one, so that
 `return … from f` may be written ([section 20](#return--from)).
 
 The branch not chosen is parsed but never checked, which is the point: a
@@ -5163,7 +5164,7 @@ varint i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`.
 followed by a string), `linear` (before a type), `distinct` (before a
 parameter's type), `reduce` (before `var`), `fields`, `variants` and
 `types` (in a `const for` header),
-`has_default`, `same`, `holds_linear` and `within` (in a `const if` or
+`has_default`, `same`, `holds_linear`, `is_enum` and `within` (in a `const if` or
 `const assert` condition), `assert` (after `const`), `requires` (after a
 function's results), `coro` (before `fn`), and in a
 `coro fn`: `yield` and `resume` (after the header's results), and `yield`
