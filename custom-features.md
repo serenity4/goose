@@ -1,6 +1,10 @@
 # Custom features (added by @serenity4)
 
-## Printing templates (7d8aec8b)
+Commits are given by title, since rebasing changes their hashes: `git log -F --grep='<title>'` finds them.
+
+## Printing templates
+
+Commit: Add `printf`, `strf` and `appendf` (and `formatf` as an alias to `appendf` for consistency)
 
 `printf`/`strf`/`formatf` functions, with an `appendf` alias for `formatf` to better reflect the function behavior.
 These functions are implemented in C++ under `src/printf.h`, executed when expanding the C template, destructuring to
@@ -32,11 +36,15 @@ can be thus stacked sequentially, `bold`/`red` being interpreted as two separate
 
 Argument/hole matching and validity of annotations are checked at compile-time.
 
-## Syntax additions (3cf856f1)
+## Syntax additions
+
+Commit: Support `coroutine` and `parallel` as full keywords
 
 `coroutine` and `parallel` can be used identically to `coro` and `par`, to be a bit more explicit.
 
-## `within` built-in reflection (f6786093)
+## `within` built-in reflection
+
+Commit: Add `within` `const if` function
 
 `const if within<func>` can now be used to know at compile-time whether we are inside of a given function, enabling
 patterns of the sort: `const if within<backstop> { return from backstop; } else { exit(1); }` which were notably
@@ -47,7 +55,9 @@ This feature addition is not expected to be really useful other than in structur
 
 Proposed in an issue at https://github.com/aardappel/goose/issues/631.
 
-## `is_enum` built-in reflection (aa839514)
+## `is_enum` built-in reflection
+
+Commit: Add is_enum<T>
 
 `const if is_enum<T>` tells at compile-time whether `T` is an enum, i.e. whether `const for` can expand `variants<T>`.
 Both `Shape` and `Shape..` are, but not a variant such as `Shape.Circle`, which has fields instead.
@@ -56,17 +66,26 @@ Generic code that walks through any type needs it to choose between `fields<T>` 
 wrong one is an error. Without it, each enum had to be declared as one next to its type. Used by the serializer under
 `~/programming/goose/serializer`, which doesn't compile with the stock compiler for this reason.
 
-## Fix for `return from` that could cross thread boundaries (b1c535a2)
+## Fix for `return from` that could cross thread boundaries
+
+Commits:
+- Prevent `return from` from crossing a thread's entry
+- Check a thread_fn's body as a root of its own
+- Refuse an export whose callee returns from a call around it
 
 A boring fix, submitted in https://github.com/aardappel/goose/pull/630.
 
 ## Goose LSP additions
 
-### Indentation (fadb2c8b)
+### Indentation
+
+Commit: Allow customization of indentation spaces
 
 Formatting now takes an `--indent=N` parameter to support other counts of spaces than the previously hardcoded 4 spaces.
 
-### Generic parameter additions (e80080e7)
+### Generic parameter additions
+
+Commit: Improve generic parameter handling in LSP
 
 Generic parameters are now more properly recognized in function bodies.
 Const and non-cost globals are now differentiated.

@@ -35,4 +35,4 @@ type Column = i64[geo::Width];
 // lsp: definition 20:19 -> 19:12
 // lsp: references 19:12 3
 // lsp: rename 21:24 Size -> 3
-// lsp: token 20:16 variable+readonly
+// lsp: token 20:16 variable+readonly+global
