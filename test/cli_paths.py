@@ -188,6 +188,14 @@ def check_cli_paths(exe, cc, base, *, jit=False):
                       'fn main() { print(path::ext("a.b"), hammer()); }\n')
         code, text = run([exe, "check", "--stdlib", extra, root / "usesboth.goose"])
         require(code == 0, "a --stdlib that adds a module", text)
+        # A file is not its own import: in toolbox.goose, toolbox is the
+        # library's. Where nothing else has that name, the import does nothing.
+        (root / "named").mkdir()
+        for name, body in (("toolbox", "hammer()"), ("alone", "1")):
+            tc.write_text(root / "named" / f"{name}.goose",
+                          f"import {name};\nfn main() {{ print({body}); }}\n")
+            code, text = run([exe, "check", "--stdlib", extra, root / "named" / f"{name}.goose"])
+            require(code == 0, f"{name}.goose importing {name}", text)
 
         (root / "adir").mkdir()
         code, text = run([exe, "check", root / "adir"])

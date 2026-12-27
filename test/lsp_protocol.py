@@ -1907,8 +1907,8 @@ def check_import_completion(exe, base):
             if not labels.issuperset(has.split()) or labels.intersection(hasnot.split()):
                 raise RuntimeError(f"completion at {text!r} gives {sorted(labels)}")
 
-        # A file named json.goose does not offer json as the standard
-        # library's module: there the name resolves to the file itself.
+        # A file named json.goose offers json, which is the standard
+        # library's module there: a file does not import itself.
         self_uri = uri_of(self_dir / "json.goose")
         client.send("textDocument/didOpen", {"textDocument": {
             "uri": self_uri, "languageId": "goose", "version": 1, "text": "import \n"}},
@@ -1916,8 +1916,8 @@ def check_import_completion(exe, base):
         got = client.request("textDocument/completion", {
             "textDocument": {"uri": self_uri}, "position": {"line": 0, "character": 7}})
         labels = {item["label"] for item in got["items"]}
-        if "json" in labels or "helper" not in labels:
-            raise RuntimeError(f"completion in json.goose offers json or loses helper: {sorted(labels)}")
+        if not labels.issuperset(("json", "helper")):
+            raise RuntimeError(f"completion in json.goose loses json or helper: {sorted(labels)}")
     finally:
         client.request("shutdown", None)
         client.send("exit", request=False)

@@ -2664,8 +2664,7 @@ inline bool ImportCompletions(Workspace &ws, const Located &loc, size_t start, C
             if (name.empty() || !IsIdentStart(name[0]) || LookupKeyword(name) != T_IDENT ||
                 !all_of(name.begin(), name.end(), [](char c) { return IsIdentCont(c); }))
                 return;
-            if (PathKey(path) == selfkey) out.seen.insert(name);
-            else out.Add(name, kind, 0, detail);
+            if (PathKey(path) != selfkey) out.Add(name, kind, 0, detail);
         };
         std::error_code ec;
         for (filesystem::directory_iterator it(filesystem::path(dir), ec), end;

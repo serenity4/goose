@@ -396,7 +396,10 @@ void ParseProgram(Ast &ast, const string &rootpath, const vector<string> &stdlib
                     // root declared (`import pkg;` is its entry, `import pkg.sub;`
                     // its sub.goose); a blessed name, its package loaded as if
                     // the root had declared it (§4.5); the standard library.
+                    // A file is not its own import: `import x;` in x.goose goes on
+                    // to what else is named x, if anything is.
                     auto local = cat(ast.packages[pkg].root, imp.path, ".goose");
+                    auto haslocal = available(local) && PathKey(local) != PathKey(path);
                     auto first = imp.path.substr(0, imp.path.find('/'));
                     auto rest = imp.path.size() > first.size() ? imp.path.substr(first.size() + 1)
                                                                : first;
@@ -404,12 +407,12 @@ void ParseProgram(Ast &ast, const string &rootpath, const vector<string> &stdlib
                     // A package's own name, from inside it, is its own file.
                     if (it != declared.end() && it->second.pkg == pkg) it = declared.end();
                     if (it == declared.end() && failedpkgs.count(first)) continue;
-                    auto blessed = it == declared.end() && !available(local) ? BlessedLookup(first)
-                                                                               : nullptr;
+                    auto blessed = it == declared.end() && !haslocal ? BlessedLookup(first)
+                                                                     : nullptr;
                     if (blessed && failedpkgs.count(blessed->package)) continue;
                     if (blessed) pkgname = blessed->package;
                     if (it != declared.end()) {
-                        if (available(local))
+                        if (haslocal)
                             ImportError(filename, imp,
                                         cat(imp.path, " is both a file of this package (", local,
                                             ") and the declared package ", first, "'s module"));
@@ -424,7 +427,7 @@ void ParseProgram(Ast &ast, const string &rootpath, const vector<string> &stdlib
                         imppath = cat(ast.packages[imppkg].root, rest, ".goose");
                     } else {
                         imppath = local;
-                        if (!available(local)) {
+                        if (!haslocal) {
                             for (auto &dir : stdlibdirs) {
                                 auto cand = cat(dir, imp.path, ".goose");
                                 if (available(cand)) {
@@ -435,7 +438,7 @@ void ParseProgram(Ast &ast, const string &rootpath, const vector<string> &stdlib
                             }
                             // Not found: where it was looked for, the standard
                             // library being the directories that hold std.goose.
-                            if (imppath == local) {
+                            if (imppath == local && !available(local)) {
                                 auto name = imp.path;
                                 for (auto &c : name) if (c == '/') c = '.';
                                 auto msg = cat("cannot find the module ", name,

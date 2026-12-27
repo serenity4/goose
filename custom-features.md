@@ -94,6 +94,20 @@ the types it names.
 This is a condition in `TypeCheck::CheckRoots`. Used by the Vulkan bindings under `~/programming/goose/vulkan`, to which it
 matters most: 50 ms per build.
 
+## Programs named like a library
+
+Commit: Let a file import a library of its own name
+
+`import window;` in a program `window.goose` now imports the library `window`. The stock compiler finds the program itself,
+which is already loaded, so the import does nothing and every use of the library fails with "unknown function". This also
+holds for blessed packages such as `gfx`, and the language server completes such imports. If nothing else has that name,
+the import still does nothing.
+
+Only the file itself is skipped: the other files of a program still come before the libraries.
+A program's `helper.goose` that imports `window` therefore gets the program's `window.goose`, not the library.
+
+This is a condition in `ParseProgram`.
+
 ## Fix for `return from` that could cross thread boundaries
 
 Commits:
