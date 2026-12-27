@@ -66,6 +66,21 @@ Generic code that walks through any type needs it to choose between `fields<T>` 
 wrong one is an error. Without it, each enum had to be declared as one next to its type. Used by the serializer under
 `~/programming/goose/serializer`, which doesn't compile with the stock compiler for this reason.
 
+## Calling C functions through their address
+
+Commit: Call extern functions through an address
+
+`extern fn wait_idle(function: u64, device: u64) -> i32 = function;` declares a C function which is called at the address
+held by its parameter `function`; the other parameters are those of the C function. The parameter is named where the
+symbol string of an `extern fn` would go, and may have any name or position, but has to be a `u64`.
+
+Some libraries only give out functions by address. Vulkan notably does so for its extensions, through
+`vkGetInstanceProcAddr`. Goose could already call through a pointer for members of `extern "lib" { ... }`, but only one
+that it had looked up itself when the program started. Such a function is treated as one of these, in a library named `=`.
+
+Only documented here, to keep the changes few. A package with C of its own can't declare one: its `extern fn`s are all
+expected in that C. Used by the Vulkan bindings under `~/programming/goose/vulkan`.
+
 ## Fix for `return from` that could cross thread boundaries
 
 Commits:

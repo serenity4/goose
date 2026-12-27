@@ -1129,12 +1129,18 @@ struct Parser {
             if (sf->isextern) {
                 // The symbol where a body would go: `fn delay(ms: u32) = "SDL_Delay";`.
                 if (IsNext(T_ASSIGN)) {
-                    if (lex.tok != T_STRLIT)
+                    if (lex.tok == T_IDENT && sf->dylib.empty() && sf->cname.empty())
+                        for (size_t i = 0; i < sf->params.size(); i++)
+                            if (sf->params[i].name == lex.attr) {
+                                sf->addressparam = (int)i;
+                                sf->dylib = "=";
+                            }
+                    if (lex.tok != T_STRLIT && sf->addressparam < 0)
                         Error("an extern fn's symbol is a string: fn name(...) = \"symbol\"; (§7.10)");
                     if (oldcname)
                         Error(cat("extern fn ", sf->name, " names its symbol twice, as \"", sf->cname,
                                   "\" and \"", lex.sval, "\": write only = \"", lex.sval, "\""));
-                    sf->cname = lex.sval;
+                    if (sf->addressparam < 0) sf->cname = lex.sval;
                     lex.Next();
                 } else if (oldcname && !InFetchedPackage()) {
                     ast.Warn(LocOf(oldline),

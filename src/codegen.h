@@ -156,7 +156,7 @@ struct CodeGen {
     vector<DylibSpelling> DlLibs() {
         vector<pair<Line, DylibSpelling>> firsts;
         for (auto sp : usedexterns) {
-            if (sp->sf->dylib.empty()) continue;
+            if (sp->sf->dylib.empty() || sp->sf->addressparam >= 0) continue;
             auto l = sp->sf->line;
             auto d = DlSpelling(sp);
             auto it = std::find_if(firsts.begin(), firsts.end(),
@@ -2114,7 +2114,7 @@ struct CodeGen {
             externs += "};\nstatic const gs_dlbind gs_dlbinds[] = {\n";
             size_t n = 0;
             for (auto sp : usedexterns) {
-                if (sp->sf->dylib.empty()) continue;
+                if (sp->sf->dylib.empty() || sp->sf->addressparam >= 0) continue;
                 ++n;
                 assert(n <= dlbinds && "an extern bound after gs_program_init was emitted");
                 auto d = DlSpelling(sp);

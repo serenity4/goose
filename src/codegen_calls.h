@@ -145,6 +145,22 @@ inline string CodeGen::ExternProto(FnSpec *sp) {
     if (dynamic) Append(s, " (*", DlSlot(sp), ")(");
     else Append(s, " ", sp->sf->cname, "(");
     string params, args;
+    // Called through an address: a cast of the argument that holds it, with
+    // the others as its own, takes the place of the pointer.
+    if (sp->sf->addressparam >= 0) {
+        string types;
+        for (size_t i = 0; i < sp->argtypes.size(); i++) {
+            auto t = CT(sp->argtypes[i]);
+            Append(params, i ? ", " : "", t, " a", i);
+            if ((int)i == sp->sf->addressparam) continue;
+            Append(types, types.empty() ? "" : ", ", t);
+            Append(args, args.empty() ? "" : ", ", "a", i);
+        }
+        return cat("static GS_DL_CALL ", ret, " ", DlCall(sp), "(", params, ") { ",
+                   sp->rets.empty() ? "" : "return ", "((", ret, " (*)(",
+                   types.empty() ? "void" : types, "))(uintptr_t)a", sp->sf->addressparam, ")(",
+                   args, "); }\n");
+    }
     for (size_t i = 0; i < sp->argtypes.size(); i++) {
         if (i) {
             s += ", ";

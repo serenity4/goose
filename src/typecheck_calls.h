@@ -3195,6 +3195,9 @@ inline void TypeCheck::CheckExternSpec(FnSpec *spec) {
         auto pt = spec->argtypes[i];
         ValidateType(pt, sf->line, VT_PARAM);
         CheckDistinctParam(sf, i, pt);
+        if ((int)i == sf->addressparam && !(pt->kind == TY_INT && pt->intstorage == IS_U64))
+            Error(sf->line, cat("extern fn ", sf->name, ": parameter ", p.name,
+                                " holds the address to call, so it is a u64, not ", TypeStr(pt)));
         string why;
         // A linear value crosses as its bits: the obligation is C's from there.
         auto shape = ast.BorrowedOf(pt);

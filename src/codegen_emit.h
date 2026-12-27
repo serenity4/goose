@@ -1156,7 +1156,7 @@ inline void CodeGen::EmitProgramInit() {
     // synchronization. A failure to open a library or find a symbol is a
     // runtime error naming it (design/dynamic_externs.md §4).
     auto dllibs = DlLibs();
-    for (auto sp : usedexterns) dlbinds += !sp->sf->dylib.empty();
+    for (auto sp : usedexterns) dlbinds += !sp->sf->dylib.empty() && sp->sf->addressparam < 0;
     if (!dllibs.empty())
         Append(code, "    gs_dl_bind(gs_dllibs, ", dllibs.size(), ", gs_dlbinds, ", dlbinds,
                ");\n");

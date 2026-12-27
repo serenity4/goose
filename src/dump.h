@@ -777,7 +777,7 @@ inline void FnDecl::Dump(string &s, int ind) const {
     if (sf->isextern) {
         // A block's member is written without `extern`, inside the block
         // Ast::Dump prints around the run of them.
-        if (sf->dylib.empty()) s += "extern ";
+        if (sf->dylib.empty() || sf->addressparam >= 0) s += "extern ";
     }
     if (sf->trusted) s += "trusted ";
     // A nested function takes its enclosing function's checkfree.
@@ -826,7 +826,8 @@ inline void FnDecl::Dump(string &s, int ind) const {
         DumpOperand(s, sf->clause, ind);
     }
     if (sf->isextern) {
-        if (sf->cname != sf->name) { s += " = "; EscapeString(s, sf->cname, '"'); }
+        if (sf->addressparam >= 0) Append(s, " = ", sf->params[sf->addressparam].name);
+        else if (sf->cname != sf->name) { s += " = "; EscapeString(s, sf->cname, '"'); }
         s += ";";
         return;
     }
@@ -883,7 +884,7 @@ inline void Ast::Dump(string &s) const {
     string openlib;
     for (auto d : topdecls) {
         auto fd = Is<FnDecl>(d);
-        auto lib = fd && !fd->sf->dylib.empty() ? fd->sf->dylib : string();
+        auto lib = fd && fd->sf->addressparam < 0 ? fd->sf->dylib : string();
         if (!openlib.empty() && lib != openlib) {
             s += "}\n";
             openlib.clear();
