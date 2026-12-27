@@ -81,6 +81,19 @@ that it had looked up itself when the program started. Such a function is treate
 Only documented here, to keep the changes few. A package with C of its own can't declare one: its `extern fn`s are all
 expected in that C. Used by the Vulkan bindings under `~/programming/goose/vulkan`.
 
+## Unused functions of imported files
+
+Commit: Skip unused functions of imported files
+
+The stock compiler checks the body of every function that isn't generic, called or not. It is now only the case for those
+of the file being compiled, so that an import costs little for what isn't used. An error in a function of an imported file
+is then only reported if the program calls it, or when checking that file itself: `goose check file.goose`. The language
+server still checks them all. An `extern fn` implemented by a package's own C is still checked too, since that C may use
+the types it names.
+
+This is a condition in `TypeCheck::CheckRoots`. Used by the Vulkan bindings under `~/programming/goose/vulkan`, to which it
+matters most: 50 ms per build.
+
 ## Fix for `return from` that could cross thread boundaries
 
 Commits:

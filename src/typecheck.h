@@ -3875,8 +3875,13 @@ struct TypeCheck {
         // reusable where it could be).
         // Errors these produce are real; a lack of errors is weaker than for
         // reached code, since no call-site facts were available.
+        // Only those of the program's own file: an import should cost nothing
+        // for what isn't used. The language server checks them all, and the
+        // C of a package may name the types of any extern fn it implements.
         for (size_t i = 0; i < ast.functions.size(); i++) {
             auto sf = ast.functions[i];
+            auto inpackage = sf->isextern && sf->dylib.empty();
+            if (sf->line.fileidx != 0 && !ast.exemplars && !inpackage) continue;
             CheckRoot([&] { CheckUnreached(sf); });
         }
         auto exportcount = 0;
